@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CricPulse — Spatial Live Cricket Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #05070c;
+      --glass-surface: rgba(16, 21, 34, 0.62);
+      --glass-elevated: rgba(24, 32, 52, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --glass-highlight: rgba(255, 255, 255, 0.16);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.35);
+      --cyan: #38bdf8;
+      --violet: #8b5cf6;
+      --rose: #f43f5e;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Spatial Ambient Background Mesh */
+    .spatial-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.13), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.12), transparent 50%),
+        #05070c;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.45;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: #10b981; top: -120px; left: -100px; }
+    .orb-2 { width: 380px; height: 380px; background: #0284c7; top: 25%; right: -120px; animation-delay: -6s; }
+    .orb-3 { width: 440px; height: 440px; background: #7c3aed; bottom: -150px; left: 30%; animation-delay: -12s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -30px) scale(1.08); }
+    }
+
+    /* Floating Spatial Header */
+    .nav-shell {
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+      max-width: 1260px;
+      margin: 12px auto 0;
+      padding: 0 16px;
+    }
+    header {
+      background: rgba(13, 18, 30, 0.72);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--glass-highlight);
+      border-radius: 18px;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #ffffff 20%, #34d399 65%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: pulseRing 2s infinite;
+      flex-shrink: 0;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .seg-tabs {
+      display: flex;
+      background: rgba(5, 7, 12, 0.65);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 8px 18px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #022c22;
+      box-shadow: 0 4px 16px var(--emerald-glow);
+    }
+
+    .controls { display: flex; gap: 8px; align-items: center; }
+    .search-input {
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: rgba(5, 7, 12, 0.65);
+      color: #fff;
+      font-size: 13px;
+      width: 230px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+    .glass-btn {
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: rgba(30, 41, 59, 0.55);
+      color: #f8fafc;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .glass-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .container { max-width: 1260px; margin: 0 auto; padding: 20px 16px 48px; }
+
+    /* Spatial Quote Hero Banner */
+    .quote-hero {
+      background: linear-gradient(135deg, rgba(16, 24, 40, 0.72), rgba(20, 32, 48, 0.55));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--glass-highlight);
+      border-radius: 18px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: relative;
+      overflow: hidden;
+    }
+    .quote-hero::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--emerald), var(--cyan));
+    }
+    .quote-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--emerald);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .quote-body {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: #f1f5f9;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .quote-author {
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 600;
+      margin-top: 5px;
+    }
+
+    /* Filter Bar */
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .cat-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cat-pill {
+      padding: 6px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-surface);
+      backdrop-filter: blur(12px);
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .cat-pill:hover { color: #fff; border-color: rgba(255,255,255,0.22); }
+    .cat-pill.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+    .match-counter { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+
+    /* Spatial Match Cards Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--glass-surface);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 var(--glass-highlight);
+      border-radius: 16px;
+      padding: 18px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s, box-shadow 0.25s;
+      animation: cardRise 0.35s ease both;
+    }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card:hover {
+      transform: translateY(-4px) scale(1.008);
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 22px 45px rgba(0, 0, 0, 0.55), 0 0 24px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255,255,255,0.22);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .fmt-badge {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .team-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 600;
+      gap: 10px;
+    }
+    .team-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .team-left span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .team-score {
+      color: #fff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .status-line { font-size: 13px; color: var(--emerald); font-weight: 600; }
+    .meta-line { font-size: 12px; color: var(--text-muted); }
+
+    /* Flags & Player Avatars */
+    .flag-img {
+      width: 26px;
+      height: 18px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+      background: #1e293b;
+    }
+    .flag-lg { width: 32px; height: 22px; }
+    .player-cell { display: flex; align-items: center; gap: 10px; }
+    .avatar-img {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+    .avatar-lg { width: 42px; height: 42px; }
+
+    /* Match Center Detail View */
+    #detailView { display: none; animation: cardRise 0.3s ease; }
+    .detail-header {
+      background: var(--glass-surface);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--glass-highlight);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .detail-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .detail-title-row {
+      font-family: 'Space Grotesk', sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    /* Live Mini-Scorecard */
+    .mini-box {
+      background: rgba(6, 9, 16, 0.72);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .mini-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .mini-score {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mini-rates { font-size: 13px; color: var(--text-secondary); }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .mini-table { width: 100%; border-collapse: collapse; }
+    .mini-table th { color: var(--text-muted); font-size: 11px; text-align: right; padding: 4px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .mini-table th:first-child { text-align: left; }
+    .mini-table td { padding: 7px 4px; text-align: right; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+    .mini-table td:first-child { text-align: left; font-weight: 600; }
+    .mini-foot {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    /* Primary Detail Tabs */
+    .sub-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+
+    /* Innings / Team Section Switcher inside Full Scorecard */
+    .innings-tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .inn-tab {
+      flex: 1;
+      min-width: 240px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-surface);
+      backdrop-filter: blur(18px);
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .inn-tab:hover { border-color: rgba(56, 189, 248, 0.45); transform: translateY(-2px); }
+    .inn-tab.active {
+      background: var(--glass-elevated);
+      border-color: var(--emerald);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--emerald);
+      color: #fff;
+    }
+    .inn-tab-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; margin-bottom: 6px; }
+    .inn-tab.active .inn-tab-label { color: var(--emerald); }
+    .inn-tab-title { font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    /* Scorecard & Playing XI Cards */
+    .innings-card {
+      background: var(--glass-surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--glass-highlight);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .inn-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--emerald);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    table.sc-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px; }
+    table.sc-table th { text-align: left; color: var(--text-secondary); padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); font-weight: 600; }
+    table.sc-table td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    table.sc-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    table.sc-table td.num, table.sc-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .out-desc { color: var(--text-secondary); font-size: 12px; }
+    .fow-box {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-bottom: 18px;
+      background: rgba(5, 7, 12, 0.6);
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .sec-subhead { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); font-weight: 700; margin: 18px 0 10px; }
+    .xi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 10px; }
+    .xi-card {
+      background: rgba(6, 9, 16, 0.65);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .xi-card:hover { border-color: rgba(56, 189, 248, 0.4); transform: translateY(-2px); }
+    .xi-card.bench { border-style: dashed; opacity: 0.85; }
+    .xi-name { font-weight: 600; font-size: 14px; color: #f8fafc; }
+    .xi-role { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .xi-style { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .xi-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: rgba(56, 189, 248, 0.16); color: var(--cyan); margin-left: 5px; }
+
+    .squads-two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+
+    /* Ball-by-Ball Commentary & Over Separator */
+    .comm-item {
+      background: var(--glass-surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin-bottom: 9px;
+      display: flex;
+      gap: 13px;
+      align-items: flex-start;
+    }
+    .over-pill {
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 48px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .over-pill.empty { background: transparent; border-color: transparent; color: var(--text-muted); }
+    .ev-badge { padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 800; margin-right: 7px; }
+    .ev-FOUR { background: #2563eb; color: #fff; }
+    .ev-SIX { background: #7c3aed; color: #fff; }
+    .ev-WICKET { background: var(--rose); color: #fff; }
+    .comm-text { font-size: 14px; line-height: 1.58; color: #e2e8f0; }
+    .comm-text b { color: #fff; }
+
+    .over-sep {
+      background: linear-gradient(135deg, rgba(20, 32, 48, 0.85), rgba(15, 23, 42, 0.85));
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-left: 4px solid var(--emerald);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin: 14px 0;
+    }
+    .over-sep-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .over-balls {
+      font-family: ui-monospace, monospace;
+      background: rgba(5, 7, 12, 0.75);
+      padding: 4px 10px;
+      border-radius: 7px;
+      color: var(--cyan);
+      font-size: 13px;
+    }
+    .over-sep-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .over-sep-row { display: flex; justify-content: space-between; }
+
+    /* Shimmer Skeleton Loader */
+    .skeleton-card {
+      height: 165px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, rgba(22,28,45,0.6) 25%, rgba(38,48,74,0.6) 50%, rgba(22,28,45,0.6) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border: 1px solid var(--glass-border);
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .empty-msg { text-align: center; padding: 42px; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <div class="spatial-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="nav-shell">
+    <header>
+      <div class="brand">
+        <span class="pulse-dot"></span>
+        <span>CRICPULSE // SPATIAL</span>
+      </div>
+      <div class="seg-tabs">
+        <button class="tab-btn active" onclick="switchTab('live', this)">Live</button>
+        <button class="tab-btn" onclick="switchTab('recent', this)">Recent</button>
+        <button class="tab-btn" onclick="switchTab('upcoming', this)">Upcoming</button>
+      </div>
+      <div class="controls">
+        <input type="text" id="searchBox" placeholder="Search teams or series..." oninput="renderMatches()" />
+        <button class="glass-btn" onclick="loadMatches()">Sync</button>
+      </div>
+    </header>
+  </div>
+
+  <div class="container">
+    <div id="listView">
+      <div class="quote-hero">
+        <div>
+          <div class="quote-kicker">Cricket Wisdom &bull; Live Pulse</div>
+          <div class="quote-body" id="quoteText">"People throw stones at you and you convert them into milestones."</div>
+          <div class="quote-author" id="quoteAuthor">— Sachin Tendulkar</div>
+        </div>
+        <button class="glass-btn" onclick="nextQuote()">Next Quote &rarr;</button>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="cat-bar">
+          <button class="cat-pill active" onclick="setCat('All', this)">All Formats</button>
+          <button class="cat-pill" onclick="setCat('International', this)">International</button>
+          <button class="cat-pill" onclick="setCat('League', this)">League</button>
+          <button class="cat-pill" onclick="setCat('Domestic', this)">Domestic</button>
+          <button class="cat-pill" onclick="setCat('Women', this)">Women</button>
+        </div>
+        <div class="match-counter" id="matchCounter">Loading fixtures...</div>
+      </div>
+
+      <div id="matchGrid" class="grid"></div>
+    </div>
+
+    <div id="detailView">
+      <div class="detail-header">
+        <div class="detail-top-bar">
+          <button class="glass-btn" onclick="backToList()">&larr; All Matches</button>
+          <button class="glass-btn" onclick="reloadCurrentMatch()">Refresh Center</button>
+        </div>
+        <div id="dTitle" class="detail-title-row">Match Center</div>
+        <div id="dSub" class="meta-line" style="margin-top:6px;"></div>
+        <div id="dStatus" class="status-line" style="margin-top:8px;"></div>
+        <div id="miniScoreBox"></div>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="tab-btn active" id="btnScard" onclick="switchDetailTab('scard')">Full Scorecard</button>
+        <button class="tab-btn" id="btnComm" onclick="switchDetailTab('comm')">Commentary</button>
+        <button class="tab-btn" id="btnSquads" onclick="switchDetailTab('squads')">Squads</button>
+      </div>
+
+      <div id="scardSection"></div>
+      <div id="commSection" style="display:none;"></div>
+      <div id="squadsSection" style="display:none;"></div>
+    </div>
+  </div>
+
+  <script>
+    const CRICKET_QUOTES = [
+      { text: "People throw stones at you and you convert them into milestones.", author: "Sachin Tendulkar" },
+      { text: "You don't play for the crowd, you play for the country.", author: "MS Dhoni" },
+      { text: "Self-belief and hard work will always earn you success.", author: "Virat Kohli" },
+      { text: "You don't win or lose the games because of the 11 you select. You win or lose with what those 11 do on the field.", author: "Rahul Dravid" },
+      { text: "If there is a 1% chance, sometimes that chance is good enough.", author: "MS Dhoni" },
+      { text: "Cricket is a game of glorious uncertainties, and every delivery writes a new chapter.", author: "Harsha Bhogle" },
+      { text: "I never saw myself as a great player, just someone who wanted to contribute every single ball.", author: "Jacques Kallis" },
+      { text: "Pressure is something you feel when you don't know what the hell you're doing.", author: "Viv Richards" },
+      { text: "First of all, convince yourself that you are the best, because the rest of your life is going to go into proving this to others.", author: "Wasim Akram" },
+      { text: "No matter how good you are, the game always finds a way to humble you—and reward your patience.", author: "Kane Williamson" }
+    ];
+
+    let quoteIdx = Math.floor(Math.random() * CRICKET_QUOTES.length);
+
+    function showQuote(idx) {
+      const q = CRICKET_QUOTES[idx % CRICKET_QUOTES.length];
+      const textEl = document.getElementById('quoteText');
+      const authEl = document.getElementById('quoteAuthor');
+      textEl.style.opacity = '0';
+      textEl.style.transform = 'translateY(4px)';
+      setTimeout(() => {
+        textEl.textContent = `"${q.text}"`;
+        authEl.textContent = `— ${q.author}`;
+        textEl.style.opacity = '1';
+        textEl.style.transform = 'translateY(0)';
+      }, 180);
+    }
+
+    function nextQuote() {
+      quoteIdx = (quoteIdx + 1) % CRICKET_QUOTES.length;
+      showQuote(quoteIdx);
+    }
+
+    showQuote(quoteIdx);
+    setInterval(nextQuote, 9000);
+
+    let currentTab = 'live';
+    let currentCat = 'All';
+    let allMatches = [];
+    let selectedMatch = null;
+    let currentDetailTab = 'scard';
+    let activeScorecardSection = 0;
+    let latestMatchData = null;
+    let autoTimer = null;
+
+    const ORDINALS = ['1st', '2nd', '3rd', '4th'];
+
+    function makeFallbackSvg(label, isCircle) {
+      const clean = (label || '?').replace(/[^a-zA-Z0-9 ]/g, '').trim();
+      const parts = clean.split(/\s+/);
+      const initials = parts.length > 1
+        ? (parts[0][0] + parts[1][0]).toUpperCase()
+        : clean.slice(0, 3).toUpperCase() || '?';
+      const svg = isCircle
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="32" fill="#1e293b"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="22" font-weight="700">${initials}</text></svg>`
+        : `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="34"><rect width="48" height="34" rx="4" fill="#1e293b"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="13" font-weight="700">${initials}</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function onImgError(imgEl, label, isCircle) {
+      imgEl.onerror = null;
+      imgEl.src = makeFallbackSvg(label, isCircle);
+    }
+
+    function renderFlag(url, label, large = false) {
+      const fallback = makeFallbackSvg(label, false);
+      const src = url || fallback;
+      const safeLabel = (label || 'TM').replace(/'/g, '');
+      return `<img class="flag-img ${large ? 'flag-lg' : ''}" src="${src}" alt="${safeLabel}" onerror="onImgError(this, '${safeLabel}', false)" />`;
+    }
+
+    function renderAvatar(url, name, large = false) {
+      const fallback = makeFallbackSvg(name, true);
+      const src = url || fallback;
+      const safeName = (name || 'Player').replace(/'/g, '');
+      return `<img class="avatar-img ${large ? 'avatar-lg' : ''}" src="${src}" alt="${safeName}" onerror="onImgError(this, '${safeName}', true)" />`;
+    }
+
+    function getTeamFlag(data, teamId, teamName, fallbackSlot) {
+      const sq = (data && data.squads) || {};
+      const s1 = sq.team1 || {};
+      const s2 = sq.team2 || {};
+      const ht = (data && data.teams) || {};
+
+      if (teamId) {
+        if (s1.id && String(s1.id) === String(teamId) && s1.flag) return s1.flag;
+        if (s2.id && String(s2.id) === String(teamId) && s2.flag) return s2.flag;
+        if (selectedMatch.team1.id && String(selectedMatch.team1.id) === String(teamId) && selectedMatch.team1.flag) return selectedMatch.team1.flag;
+        if (selectedMatch.team2.id && String(selectedMatch.team2.id) === String(teamId) && selectedMatch.team2.flag) return selectedMatch.team2.flag;
+      }
+      if (teamName) {
+        const c = teamName.toLowerCase().trim();
+        if (((s1.name || '').toLowerCase() === c || (s1.sName || '').toLowerCase() === c) && s1.flag) return s1.flag;
+        if (((s2.name || '').toLowerCase() === c || (s2.sName || '').toLowerCase() === c) && s2.flag) return s2.flag;
+        if (((selectedMatch.team1.name || '').toLowerCase() === c || (selectedMatch.team1.sName || '').toLowerCase() === c) && selectedMatch.team1.flag) return selectedMatch.team1.flag;
+        if (((selectedMatch.team2.name || '').toLowerCase() === c || (selectedMatch.team2.sName || '').toLowerCase() === c) && selectedMatch.team2.flag) return selectedMatch.team2.flag;
+      }
+      if (fallbackSlot === 1) return s1.flag || (ht.team1 && ht.team1.flag) || selectedMatch.team1.flag || '';
+      if (fallbackSlot === 2) return s2.flag || (ht.team2 && ht.team2.flag) || selectedMatch.team2.flag || '';
+      return '';
+    }
+
+    async function loadMatches() {
+      const grid = document.getElementById('matchGrid');
+      document.getElementById('matchCounter').textContent = 'Syncing fixtures...';
+      grid.innerHTML = Array(6).fill('<div class="skeleton-card"></div>').join('');
+
+      const res = await fetch(`/api/v1/matches?type=${currentTab}`);
+      const data = await res.json();
+      if (data.error && (!data.matches || data.matches.length === 0)) {
+        document.getElementById('matchCounter').textContent = '0 fixtures';
+        grid.innerHTML = `<div class="empty-msg">${data.error}</div>`;
+        return;
+      }
+      allMatches = data.matches || [];
+      renderMatches();
+    }
+
+    function setCat(cat, el) {
+      currentCat = cat;
+      document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      renderMatches();
+    }
+
+    function renderMatches() {
+      const q = document.getElementById('searchBox').value.toLowerCase().trim();
+      const grid = document.getElementById('matchGrid');
+
+      const filtered = allMatches.filter(m => {
+        const matchCat = currentCat === 'All' || (m.category || '').toLowerCase() === currentCat.toLowerCase();
+        const matchText = !q ||
+          (m.seriesName || '').toLowerCase().includes(q) ||
+          (m.team1.name || '').toLowerCase().includes(q) ||
+          (m.team2.name || '').toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      document.getElementById('matchCounter').textContent = `${filtered.length} ${filtered.length === 1 ? 'Match' : 'Matches'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-msg">No matches found for this filter.</div>';
+        return;
+      }
+
+      grid.innerHTML = '';
+      filtered.forEach((m, i) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.animationDelay = `${Math.min(i * 0.03, 0.35)}s`;
+        card.onclick = () => openMatch(m);
+        card.innerHTML = `
+          <div class="card-top">
+            <span>${m.seriesName} &bull; ${m.matchDesc}</span>
+            <span class="fmt-badge">${m.matchFormat || 'MATCH'}</span>
+          </div>
+          <div class="team-row">
+            <div class="team-left">
+              ${renderFlag(m.team1.flag, m.team1.sName)}
+              <span>${m.team1.name} (${m.team1.sName})</span>
+            </div>
+            <span class="team-score">${m.team1.score || '-'}</span>
+          </div>
+          <div class="team-row">
+            <div class="team-left">
+              ${renderFlag(m.team2.flag, m.team2.sName)}
+              <span>${m.team2.name} (${m.team2.sName})</span>
+            </div>
+            <span class="team-score">${m.team2.score || '-'}</span>
+          </div>
+          <div class="status-line">${m.status || m.state}</div>
+          <div class="meta-line">${m.startDate} &bull; ${m.venue}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function switchTab(tab, el) {
+      currentTab = tab;
+      document.querySelectorAll('header .tab-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      backToList();
+      loadMatches();
+    }
+
+    function backToList() {
+      selectedMatch = null;
+      latestMatchData = null;
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      document.getElementById('detailView').style.display = 'none';
+      document.getElementById('listView').style.display = 'block';
+    }
+
+    function switchDetailTab(which) {
+      currentDetailTab = which;
+      document.getElementById('btnScard').classList.toggle('active', which === 'scard');
+      document.getElementById('btnComm').classList.toggle('active', which === 'comm');
+      document.getElementById('btnSquads').classList.toggle('active', which === 'squads');
+      document.getElementById('scardSection').style.display = which === 'scard' ? 'block' : 'none';
+      document.getElementById('commSection').style.display = which === 'comm' ? 'block' : 'none';
+      document.getElementById('squadsSection').style.display = which === 'squads' ? 'block' : 'none';
+    }
+
+    async function openMatch(m) {
+      selectedMatch = m;
+      activeScorecardSection = 0;
+      switchDetailTab('scard');
+
+      document.getElementById('listView').style.display = 'none';
+      document.getElementById('detailView').style.display = 'block';
+      document.getElementById('dTitle').innerHTML = `
+        ${renderFlag(m.team1.flag, m.team1.sName, true)}
+        <span>${m.team1.name}</span>
+        <span style="color:#64748b;font-size:15px;">vs</span>
+        ${renderFlag(m.team2.flag, m.team2.sName, true)}
+        <span>${m.team2.name}</span>
+      `;
+      document.getElementById('dSub').textContent = `${m.seriesName} | ${m.matchDesc} | ${m.startDate} | ${m.venue}`;
+      document.getElementById('dStatus').textContent = m.status || m.state;
+      document.getElementById('miniScoreBox').innerHTML = '';
+      document.getElementById('scardSection').innerHTML = '<div class="empty-msg">Loading scorecard, commentary, and squads...</div>';
+      document.getElementById('commSection').innerHTML = '';
+      document.getElementById('squadsSection').innerHTML = '';
+
+      await reloadCurrentMatch();
+
+      if (autoTimer) clearInterval(autoTimer);
+      if (currentTab === 'live') {
+        autoTimer = setInterval(reloadCurrentMatch, 12000);
+      }
+    }
+
+    function renderMiniScore(ms, data) {
+      const box = document.getElementById('miniScoreBox');
+      if (!ms || ms.score === undefined || ms.score === null) {
+        box.innerHTML = '';
+        return;
+      }
+      const s1 = ms.striker || {};
+      const s2 = ms.nonStriker || {};
+      const b1 = ms.bowler1 || {};
+      const b2 = ms.bowler2 || {};
+      const pship = ms.partnership || {};
+      const batFlag = getTeamFlag(data, ms.batTeamId, ms.teamName, 0);
+
+      box.innerHTML = `
+        <div class="mini-box">
+          <div class="mini-top">
+            <div class="mini-score">
+              ${batFlag ? renderFlag(batFlag, ms.teamName, true) : ''}
+              <span>${ms.teamName || ''} ${ms.score}/${ms.wickets}</span>
+              <span style="font-size:15px;font-weight:500;color:#94a3b8;">(${ms.overs} Ov)</span>
+            </div>
+            <div class="mini-rates">
+              CRR: <b>${ms.crr || 0}</b>
+              ${ms.rrr ? ` &bull; REQ: <b>${ms.rrr}</b>` : ''}
+              ${ms.target ? ` &bull; Target: <b>${ms.target}</b>` : ''}
+            </div>
+          </div>
+          <div class="mini-grid">
+            <table class="mini-table">
+              <thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+              <tbody>
+                ${s1.name ? `<tr><td><div class="player-cell">${renderAvatar(s1.photo, s1.name)}<span>${s1.name}*</span></div></td><td><b>${s1.runs}</b></td><td>${s1.balls}</td><td>${s1.fours}</td><td>${s1.sixes}</td><td>${s1.strikeRate}</td></tr>` : ''}
+                ${s2.name ? `<tr><td><div class="player-cell">${renderAvatar(s2.photo, s2.name)}<span>${s2.name}</span></div></td><td><b>${s2.runs}</b></td><td>${s2.balls}</td><td>${s2.fours}</td><td>${s2.sixes}</td><td>${s2.strikeRate}</td></tr>` : ''}
+              </tbody>
+            </table>
+            <table class="mini-table">
+              <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECO</th></tr></thead>
+              <tbody>
+                ${b1.name ? `<tr><td><div class="player-cell">${renderAvatar(b1.photo, b1.name)}<span>${b1.name}*</span></div></td><td>${b1.overs}</td><td>${b1.maidens}</td><td>${b1.runs}</td><td><b>${b1.wickets}</b></td><td>${b1.economy}</td></tr>` : ''}
+                ${b2.name ? `<tr><td><div class="player-cell">${renderAvatar(b2.photo, b2.name)}<span>${b2.name}</span></div></td><td>${b2.overs}</td><td>${b2.maidens}</td><td>${b2.runs}</td><td><b>${b2.wickets}</b></td><td>${b2.economy}</td></tr>` : ''}
+              </tbody>
+            </table>
+          </div>
+          <div class="mini-foot">
+            ${pship.runs !== undefined ? `<span><b>Partnership:</b> ${pship.runs} (${pship.balls})</span>` : ''}
+            ${ms.recentBalls ? `<span><b>Recent:</b> ${ms.recentBalls}</span>` : ''}
+            ${ms.lastWicket ? `<span><b>Last Wicket:</b> ${ms.lastWicket}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlayerCards(players, isBench = false) {
+      return `
+        <div class="xi-grid">
+          ${players.map((p, i) => `
+            <div class="xi-card ${isBench ? 'bench' : ''}">
+              ${renderAvatar(p.photo, p.name, true)}
+              <div>
+                <div class="xi-name">
+                  ${isBench ? '' : `${i + 1}. `}${p.name}
+                  ${p.captain ? '<span class="xi-badge">C</span>' : ''}
+                  ${p.keeper ? '<span class="xi-badge">WK</span>' : ''}
+                </div>
+                <div class="xi-role">${p.role || 'Player'}</div>
+                ${p.style ? `<div class="xi-style">${p.style}</div>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function findTeamSquad(data, targetId, targetName, fallbackSlot) {
+      const sq = data.squads || {};
+      const s1 = sq.team1 || {};
+      const s2 = sq.team2 || {};
+
+      if (targetId) {
+        if (s1.id && String(s1.id) === String(targetId)) return s1;
+        if (s2.id && String(s2.id) === String(targetId)) return s2;
+      }
+      if (targetName) {
+        const clean = targetName.toLowerCase().trim();
+        if ((s1.name || '').toLowerCase() === clean || (s1.sName || '').toLowerCase() === clean) return s1;
+        if ((s2.name || '').toLowerCase() === clean || (s2.sName || '').toLowerCase() === clean) return s2;
+      }
+      return fallbackSlot === 2 ? s2 : s1;
+    }
+
+    function buildScorecardSections(data) {
+      const innings = data.innings || [];
+      const t1 = (data.teams && data.teams.team1 && data.teams.team1.name) ? data.teams.team1 : selectedMatch.team1;
+      const t2 = (data.teams && data.teams.team2 && data.teams.team2.name) ? data.teams.team2 : selectedMatch.team2;
+
+      const sections = [];
+
+      innings.forEach((inn, idx) => {
+        const ord = ORDINALS[idx] || `${idx + 1}th`;
+        const flag = getTeamFlag(data, inn.batTeamId, inn.teamName, idx === 0 ? 1 : 2);
+        sections.push({
+          type: 'innings',
+          label: `${ord} Innings`,
+          teamName: inn.teamName,
+          flag: flag,
+          scoreSummary: `${inn.runs}/${inn.wickets} (${inn.overs} Ov)`,
+          innings: inn,
+        });
+      });
+
+      if (innings.length === 0) {
+        const sq1 = findTeamSquad(data, t1.id, t1.name, 1);
+        const sq2 = findTeamSquad(data, t2.id, t2.name, 2);
+        sections.push({
+          type: 'xi',
+          label: '1st Team',
+          teamName: sq1.name || t1.name,
+          flag: getTeamFlag(data, t1.id, sq1.name || t1.name, 1),
+          scoreSummary: sq1.playingXI && sq1.playingXI.length ? 'Playing XI' : 'Squad TBA',
+          squad: sq1,
+        });
+        sections.push({
+          type: 'xi',
+          label: '2nd Team',
+          teamName: sq2.name || t2.name,
+          flag: getTeamFlag(data, t2.id, sq2.name || t2.name, 2),
+          scoreSummary: sq2.playingXI && sq2.playingXI.length ? 'Playing XI' : 'Squad TBA',
+          squad: sq2,
+        });
+      } else if (innings.length === 1) {
+        const firstInn = innings[0];
+        const firstIsT1 =
+          (firstInn.batTeamId && t1.id && String(firstInn.batTeamId) === String(t1.id)) ||
+          (firstInn.teamName || '').toLowerCase() === (t1.name || '').toLowerCase();
+
+        const secondTeam = firstIsT1 ? t2 : t1;
+        const secondSquad = findTeamSquad(
+          data,
+          firstInn.bowlTeamId || secondTeam.id,
+          firstInn.bowlTeamName || secondTeam.name,
+          firstIsT1 ? 2 : 1
+        );
+        const secName = firstInn.bowlTeamName || secondSquad.name || secondTeam.name;
+
+        sections.push({
+          type: 'xi',
+          label: '2nd Innings',
+          teamName: secName,
+          flag: getTeamFlag(data, firstInn.bowlTeamId || secondTeam.id, secName, firstIsT1 ? 2 : 1),
+          scoreSummary: 'Yet to Bat • Playing XI',
+          squad: secondSquad,
+        });
+      }
+
+      return sections;
+    }
+
+    function selectScorecardSection(idx) {
+      activeScorecardSection = idx;
+      if (latestMatchData) {
+        renderScorecard(latestMatchData);
+      }
+    }
+
+    function renderScorecard(data) {
+      const scardBox = document.getElementById('scardSection');
+      const sections = buildScorecardSections(data);
+
+      if (!sections.length) {
+        scardBox.innerHTML = '<div class="empty-msg">Scorecard is not available yet.</div>';
+        return;
+      }
+
+      if (activeScorecardSection >= sections.length) {
+        activeScorecardSection = 0;
+      }
+
+      const tabsHtml = `
+        <div class="innings-tabs">
+          ${sections.map((sec, idx) => `
+            <button class="inn-tab ${idx === activeScorecardSection ? 'active' : ''}" onclick="selectScorecardSection(${idx})">
+              <div class="inn-tab-label">${sec.label}</div>
+              <div class="inn-tab-title">
+                <div class="team-left">
+                  ${renderFlag(sec.flag, sec.teamName)}
+                  <span>${sec.teamName}</span>
+                </div>
+                <span style="font-size:13px;color:#38bdf8;white-space:nowrap;">${sec.scoreSummary}</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      const current = sections[activeScorecardSection];
+      let bodyHtml = '';
+
+      if (current.type === 'innings') {
+        const inn = current.innings;
+        bodyHtml = `
+          <div class="innings-card">
+            <div class="inn-title">
+              <div class="team-left">
+                ${renderFlag(current.flag, inn.teamName, true)}
+                <span>${inn.teamName} &mdash; ${current.label}</span>
+              </div>
+              <span>${inn.runs}/${inn.wickets} (${inn.overs} Ov) &bull; RR: ${inn.runRate}</span>
+            </div>
+            <table class="sc-table">
+              <thead>
+                <tr>
+                  <th>Batter</th>
+                  <th>Dismissal</th>
+                  <th class="num">R</th>
+                  <th class="num">B</th>
+                  <th class="num">4s</th>
+                  <th class="num">6s</th>
+                  <th class="num">SR</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${inn.batsmen.map(b => `
+                  <tr>
+                    <td>
+                      <div class="player-cell">
+                        ${renderAvatar(b.photo, b.name)}
+                        <b>${b.name}</b>
+                      </div>
+                    </td>
+                    <td class="out-desc">${b.outDesc}</td>
+                    <td class="num"><b>${b.runs}</b></td>
+                    <td class="num">${b.balls}</td>
+                    <td class="num">${b.fours}</td>
+                    <td class="num">${b.sixes}</td>
+                    <td class="num">${b.sr}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <div class="fow-box">
+              <b>Extras:</b> ${inn.extras}<br/>
+              ${inn.fow.length ? `<b>Fall of Wickets:</b> ${inn.fow.join(' | ')}` : ''}
+            </div>
+            <table class="sc-table">
+              <thead>
+                <tr>
+                  <th>Bowler</th>
+                  <th class="num">O</th>
+                  <th class="num">M</th>
+                  <th class="num">R</th>
+                  <th class="num">W</th>
+                  <th class="num">ECO</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${inn.bowlers.map(bw => `
+                  <tr>
+                    <td>
+                      <div class="player-cell">
+                        ${renderAvatar(bw.photo, bw.name)}
+                        <b>${bw.name}</b>
+                      </div>
+                    </td>
+                    <td class="num">${bw.overs}</td>
+                    <td class="num">${bw.maidens}</td>
+                    <td class="num">${bw.runs}</td>
+                    <td class="num"><b>${bw.wickets}</b></td>
+                    <td class="num">${bw.eco}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        const sq = current.squad || {};
+        const players = sq.playingXI || [];
+        const bench = sq.bench || [];
+
+        bodyHtml = `
+          <div class="innings-card">
+            <div class="inn-title">
+              <div class="team-left">
+                ${renderFlag(current.flag, current.teamName, true)}
+                <span>${current.teamName} &mdash; Playing XI</span>
+              </div>
+              <span style="font-size:13px;color:#94a3b8;">Yet to Bat</span>
+            </div>
+            ${players.length ? `
+              ${renderPlayerCards(players, false)}
+              ${bench.length ? `
+                <div class="sec-subhead">Bench</div>
+                ${renderPlayerCards(bench, true)}
+              ` : ''}
+            ` : '<div class="empty-msg">Playing XI has not been announced yet.</div>'}
+          </div>
+        `;
+      }
+
+      scardBox.innerHTML = tabsHtml + bodyHtml;
+    }
+
+    function renderSquadsTab(data) {
+      const box = document.getElementById('squadsSection');
+      const sq = data.squads || {};
+      const s1 = sq.team1 || {};
+      const s2 = sq.team2 || {};
+      const t1Name = s1.name || selectedMatch.team1.name;
+      const t2Name = s2.name || selectedMatch.team2.name;
+      const f1 = getTeamFlag(data, s1.id || selectedMatch.team1.id, t1Name, 1);
+      const f2 = getTeamFlag(data, s2.id || selectedMatch.team2.id, t2Name, 2);
+
+      const renderTeamBlock = (teamObj, titleName, flagUrl) => {
+        const xi = teamObj.playingXI || [];
+        const bench = teamObj.bench || [];
+        const staff = teamObj.supportStaff || [];
+
+        if (!xi.length && !bench.length) {
+          return `
+            <div class="innings-card">
+              <div class="inn-title">
+                <div class="team-left">${renderFlag(flagUrl, titleName, true)}<span>${titleName}</span></div>
+              </div>
+              <div class="empty-msg">Squad has not been announced yet.</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="innings-card">
+            <div class="inn-title">
+              <div class="team-left">${renderFlag(flagUrl, titleName, true)}<span>${titleName}</span></div>
+              <span style="font-size:12px;color:#94a3b8;">${xi.length} Playing</span>
+            </div>
+            ${xi.length ? `
+              <div class="sec-subhead" style="margin-top:0;">Playing XI</div>
+              ${renderPlayerCards(xi, false)}
+            ` : ''}
+            ${bench.length ? `
+              <div class="sec-subhead">Bench</div>
+              ${renderPlayerCards(bench, true)}
+            ` : ''}
+            ${staff.length ? `
+              <div class="sec-subhead">Support Staff</div>
+              ${renderPlayerCards(staff, true)}
+            ` : ''}
+          </div>
+        `;
+      };
+
+      box.innerHTML = `
+        <div class="squads-two-col">
+          ${renderTeamBlock(s1, t1Name, f1)}
+          ${renderTeamBlock(s2, t2Name, f2)}
+        </div>
+      `;
+    }
+
+    async function reloadCurrentMatch() {
+      if (!selectedMatch) return;
+      const commBox = document.getElementById('commSection');
+
+      const slug = encodeURIComponent(selectedMatch.slug || 'match');
+      const res = await fetch(`/api/v1/match/${selectedMatch.matchId}?slug=${slug}`);
+      const data = await res.json();
+      latestMatchData = data;
+
+      if (data.status) {
+        document.getElementById('dStatus').textContent = data.status;
+      }
+
+      const f1 = getTeamFlag(data, selectedMatch.team1.id, selectedMatch.team1.name, 1);
+      const f2 = getTeamFlag(data, selectedMatch.team2.id, selectedMatch.team2.name, 2);
+      document.getElementById('dTitle').innerHTML = `
+        ${renderFlag(f1, selectedMatch.team1.sName, true)}
+        <span>${selectedMatch.team1.name}</span>
+        <span style="color:#64748b;font-size:15px;">vs</span>
+        ${renderFlag(f2, selectedMatch.team2.sName, true)}
+        <span>${selectedMatch.team2.name}</span>
+      `;
+
+      renderMiniScore(data.miniscore, data);
+      renderScorecard(data);
+      renderSquadsTab(data);
+
+      if (!data.commentary || data.commentary.length === 0) {
+        commBox.innerHTML = '<div class="empty-msg">Commentary is not available for this match yet.</div>';
+      } else {
+        commBox.innerHTML = data.commentary.map(c => {
+          if (c.type === 'over') {
+            return `
+              <div class="over-sep">
+                <div class="over-sep-top">
+                  <span>Over ${c.overNumber} &bull; ${c.teamName} ${c.teamScore}</span>
+                  <span class="over-balls">${c.overSummary} (${c.overRuns} runs)</span>
+                </div>
+                <div class="over-sep-body">
+                  <div>
+                    <div class="over-sep-row"><span>${c.strikerName}</span><b>${c.strikerScore}</b></div>
+                    <div class="over-sep-row"><span>${c.nonStrikerName}</span><b>${c.nonStrikerScore}</b></div>
+                  </div>
+                  <div>
+                    <div class="over-sep-row"><span>${c.bowlerName}</span><b>${c.bowlerScore}</b></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          let evBadge = '';
+          if (c.event.includes('FOUR')) evBadge = '<span class="ev-badge ev-FOUR">4</span>';
+          else if (c.event.includes('SIX')) evBadge = '<span class="ev-badge ev-SIX">6</span>';
+          else if (c.event.includes('WICKET')) evBadge = '<span class="ev-badge ev-WICKET">W</span>';
+
+          const hasBall = c.ball !== '';
+          return `
+            <div class="comm-item">
+              <div class="over-pill ${hasBall ? '' : 'empty'}">${hasBall ? c.ball : '&bull;'}</div>
+              <div class="comm-text">${evBadge}${c.html}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    loadMatches();
+  </script>
+</body>
+</html>
